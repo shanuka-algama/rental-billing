@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rental Billing App</title>
+
+<!-- Firebase (CDN — no install needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  color: #1f2937;
+  background: #f3f4f6;
+  line-height: 1.5;
+}
+
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- layout ---------- */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.brand {
+  font-size: 18px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: 0.4px;
+}
+.brand small {
+  font-weight: 400;
+  font-size: 12px;
+  color: #6b7280;
+  letter-spacing: 0;
+}
+.nav {
+  display: flex;
+  gap: 6px;
+}
+.nav .btn {
+  padding: 7px 14px;
+  font-size: 13px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+}
+.nav .btn:hover { background: #f9fafb; }
+.nav .btn.active {
+  background: #2563eb;
+  color: #fff;
+  border-color: #2563eb;
+}
+
+main { flex: 1; overflow-y: auto; padding: 24px; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+/* ---------- cards ---------- */
+.card {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.card h2 { margin: 0 0 16px 0; font-size: 18px; font-weight: 700; color: #111827; }
+.card h3 { margin: 0 0 12px 0; font-size: 15px; font-weight: 700; color: #111827; }
+.card label { font-size: 12px; font-weight: 600; color: #374151; display: block; margin-bottom: 6px; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+@media (max-width: 700px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ---------- stats ---------- */
+.stats { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; }
+.stat {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px 20px;
+  min-width: 150px;
+}
+.stat .value { font-size: 26px; font-weight: 800; color: #111827; }
+.stat .caption { font-size: 12px; color: #6b7280; margin-top: 4px; }
+
+/* ---------- tables ---------- */
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th {
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #111827;
+  text-align: left;
+  padding: 9px 10px;
+}
+td { border-bottom: 1px solid #e5e7eb; padding: 9px 10px; font-size: 13px; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover { background: #f9fafb; }
+td.num, th.num { text-align: right; }
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge.draft { background: #e5e7eb; color: #374151; }
+.badge.sent { background: #fef3c7; color: #92400e; }
+.badge.paid { background: #dcfce7; color: #166534; }
+.badge.quotation { background: #dbeafe; color: #1e40af; }
+
+.empty {
+  text-align: center;
+  color: #6b7280;
+  padding: 30px 0;
+}
+
+/* ---------- forms ---------- */
+form.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+input, select, textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+textarea { min-height: 80px; resize: vertical; }
+input::placeholder { color: #9ca3af; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+.btn.primary { background: #2563eb; color: #fff; }
+.btn.primary:hover { background: #1d4ed8; }
+.btn.secondary { background: #f3f4f6; color: #111827; border: 1px solid #d1d5db; }
+.btn.secondary:hover { background: #e5e7eb; }
+.btn.danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.btn.danger:hover { background: #fecaca; }
+.btn.small { padding: 5px 10px; font-size: 12px; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+/* ---------- bill builder ---------- */
+.item-picker { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.item-picker input { flex: 1; min-width: 200px; }
+.item-results {
+  border: 1px solid #d1d5db;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  background: #fff;
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 10;
+  position: relative;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.08);
+}
+.item-results div {
+  padding: 8px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  border-bottom: 1px solid #f3f4f6;
+}
+.item-results div:last-child { border-bottom: none; }
+.item-results div:hover { background: #eff6ff; color: #2563eb; }
+
+.totals-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.totals-row div { min-width: 130px; text-align: right; }
+.totals-row .grand { font-size: 17px; font-weight: 800; color: #111827; border-top: 2px solid #111827; padding-top: 8px; }
+
+/* ---------- modal ---------- */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 24px;
+}
+.modal.open { display: flex; }
+.modal-content {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  box-shadow: 0 20px 25px rgba(0,0,0,0.15);
+}
+.modal h3 { margin-top: 0; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+/* ---------- utility ---------- */
+.muted { color: #6b7280; font-size: 12px; }
+.tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #e5e7eb;
+  color: #374151;
+  font-weight: 600;
+}
+.small { font-size: 12px; color: #6b7280; }
+.nowrap { white-space: nowrap; }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111827;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 100;
+  display: none;
+}
+
+/* ---------- print (quotation) ---------- */
+@media print {
+  body * { visibility: hidden; }
+  .printable, .printable * { visibility: visible; }
+  .printable { position: absolute; left: 0; top: 0; width: 100%; background: #fff; }
+  .no-print { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">Rental<span style="color:#2563eb;">Bill</span> <small>App</small></div>
+    <div class="nav">
+      <button class="btn active" onclick="app.showSection('dashboard')" id="nav-dashboard">Dashboard</button>
+      <button class="btn" onclick="app.showSection('items')" id="nav-items">Items Library</button>
+      <button class="btn" onclick="app.showSection('new-bill')" id="nav-new-bill">New Bill</button>
+      <button class="btn" onclick="app.showSection('bills')" id="nav-bills">Bills Library</button>
+      <button class="btn" onclick="app.showSection('settings')" id="nav-settings">Settings</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- Dashboard -->
+    <section class="section active" id="dashboard">
+      <div class="card">
+        <h2>Dashboard</h2>
+        <div class="stats" id="dashboard-stats">
+          <div class="stat"><div class="value" id="stat-items">-</div><div class="caption">Rental Items</div></div>
+          <div class="stat"><div class="value" id="stat-bills">-</div><div class="caption">Bills / Quotations</div></div>
+          <div class="stat"><div class="value" id="stat-revenue">-</div><div class="caption">Total Billed</div></div>
+          <div class="stat"><div class="value" id="stat-draft">-</div><div class="caption">Draft Bills</div></div>
+        </div>
+        <p class="muted">Use the top navigation to manage your rental item library, create bills, and generate customer quotations.</p>
+      </div>
+    </section>
+
+    <!-- Items Library -->
+    <section class="section" id="items">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h2>Items Library</h2>
+        <div class="btn-group">
+          <button class="btn secondary" onclick="app.showItemModal()">+ Add Item</button>
+          <button class="btn secondary" onclick="app.loadItems()">Refresh</button>
+        </div>
+      </div>
+      <div class="card">
+        <input type="text" id="item-search" placeholder="Search items by name or category..." oninput="app.renderItems()"
+               style="width:100%; padding:9px 10px; font-size:13px; border:1px solid #d1d5db; border-radius:8px; margin-bottom:12px;">
+        <table id="items-table">
+          <thead>
+            <tr>
+              <th style="width:8%;">#</th>
+              <th>Item Name</th>
+              <th style="width:18%;">Category</th>
+              <th style="width:20%;" class="num">Rental Price</th>
+              <th style="width:26%;">Details</th>
+              <th style="width:16%;" class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="items-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Item modal -->
+    <div class="modal" id="item-modal">
+      <div class="modal-content">
+        <h3 id="item-modal-title">Add Rental Item</h3>
+        <form id="item-form" onsubmit="app.saveItem(event)">
+          <input type="hidden" id="item-id">
+          <div style="margin-bottom:14px;">
+            <label>Item Name <span style="color:#dc2626;">*</span></label>
+            <input id="item-name" required placeholder="e.g. LED Par Light">
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Category</label>
+            <input id="item-category" placeholder="e.g. Lighting, Audio, Furniture">
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Rental Price</label>
+            <input id="item-price" type="number" step="0.01" min="0" placeholder="0.00">
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Price Unit</label>
+            <select id="item-priceunit">
+              <option>per day</option>
+              <option>per week</option>
+              <option>per month</option>
+              <option>per event</option>
+              <option>per hour</option>
+            </select>
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Details / Description</label>
+            <textarea id="item-details" placeholder="Any additional details about this item..."></textarea>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn secondary" onclick="app.hideItemModal()">Cancel</button>
+            <button type="submit" class="btn primary">Save Item</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- New Bill -->
+    <section class="section" id="new-bill">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h2>Create Bill / Quotation</h2>
+        <button class="btn primary" onclick="app.saveBillDraft()">Save Bill</button>
+      </div>
+      <div class="card">
+        <h3>Customer Details</h3>
+        <div class="grid-2">
+          <div>
+            <label>Customer Name</label>
+            <input id="bill-customer-name" placeholder="e.g. John Smith">
+          </div>
+          <div>
+            <label>Phone</label>
+            <input id="bill-customer-phone" placeholder="e.g. +1 555-0000">
+          </div>
+          <div>
+            <label>Email</label>
+            <input id="bill-customer-email" type="email" placeholder="john@example.com">
+          </div>
+          <div>
+            <label>Address</label>
+            <input id="bill-customer-address" placeholder="Street, City, ZIP">
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <label>Bill Date</label>
+            <input id="bill-date" type="date">
+          </div>
+          <div>
+            <label>Due Date</label>
+            <input id="bill-duedate" type="date">
+          </div>
+          <div>
+            <label>Bill Number</label>
+            <input id="bill-number" placeholder="auto-generated">
+          </div>
+          <div>
+            <label>Status</label>
+            <select id="bill-status">
+              <option>draft</option>
+              <option>quotation</option>
+              <option>sent</option>
+              <option>paid</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Rental Items</h3>
+        <div class="item-picker">
+          <input id="bill-item-search" placeholder="Search items to add..." oninput="app.showItemResults()">
+          <div class="item-results" id="bill-item-results" style="display:none;"></div>
+        </div>
+        <table id="bill-items-table">
+          <thead>
+            <tr>
+              <th style="width:4%;">#</th>
+              <th>Item</th>
+              <th style="width:14%;" class="num">Qty</th>
+              <th style="width:20%;" class="num">Unit Price</th>
+              <th style="width:20%;" class="num">Line Total</th>
+              <th style="width:12%;" class="num">Action</th>
+            </tr>
+          </thead>
+          <tbody id="bill-items-tbody"></tbody>
+        </table>
+        <div class="totals-row">
+          <div>Subtotal: <span id="bill-subtotal">0.00</span></div>
+          <div>Total: <span class="grand" id="bill-total">0.00</span></div>
+        </div>
+        <p class="muted small" id="bill-currency-note"></p>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Billing Summary</h3>
+        <div class="grid-2">
+          <div style="margin-bottom:12px;">
+            <label>Tax Rate (%)</label>
+            <input id="bill-taxrate" type="number" step="0.01" min="0" value="0" oninput="app.recalcBill()">
+          </div>
+          <div style="margin-bottom:12px;">
+            <label>Discount</label>
+            <input id="bill-discount" type="number" step="0.01" min="0" value="0" oninput="app.recalcBill()">
+          </div>
+          <div style="margin-bottom:12px;">
+            <label>Notes / Terms</label>
+            <textarea id="bill-notes" placeholder="Terms and conditions..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bills Library -->
+    <section class="section" id="bills">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h2>Bills Library</h2>
+        <div class="btn-group">
+          <button class="btn secondary" onclick="app.loadBills()">Refresh</button>
+        </div>
+      </div>
+      <div class="card">
+        <input type="text" id="bill-search" placeholder="Search bills by number or customer..." oninput="app.renderBills()"
+               style="width:100%; padding:9px 10px; font-size:13px; border:1px solid #d1d5db; border-radius:8px; margin-bottom:12px;">
+        <table id="bills-table">
+          <thead>
+            <tr>
+              <th style="width:10%;">Bill #</th>
+              <th>Customer</th>
+              <th style="width:14%;">Date</th>
+              <th style="width:16%;" class="num">Total</th>
+              <th style="width:14%;" class="num">Status</th>
+              <th style="width:22%;" class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="bills-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="section" id="settings">
+      <div class="card">
+        <h2>Store Settings</h2>
+        <p class="muted">These details appear on every customer quotation.</p>
+        <form id="settings-form" onsubmit="app.saveSettings(event)">
+          <div style="margin-bottom:14px;">
+            <label>Company Name</label>
+            <input id="setting-companyname" required placeholder="Your store name">
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Company Address</label>
+            <textarea id="setting-companyaddress" rows="2" placeholder="Street, City, Country"></textarea>
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Phone</label>
+            <input id="setting-companyphone" placeholder="+1 555-0000">
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Email</label>
+            <input id="setting-companyemail" type="email" placeholder="billing@yourstore.com">
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Website</label>
+            <input id="setting-companywebsite" placeholder="https://yourstore.com">
+          </div>
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div>
+              <label>Default Currency</label>
+              <input id="setting-currency" placeholder="USD">
+            </div>
+            <div>
+              <label>Default Tax Rate (%)</label>
+              <input id="setting-taxrate" type="number" step="0.01" min="0" placeholder="0">
+            </div>
+          </div>
+          <div style="margin-bottom:14px;">
+            <label>Footer Note (shown on quotations)</label>
+            <textarea id="setting-footernote" rows="2" placeholder="Thank you for your business!"></textarea>
+          </div>
+          <button type="submit" class="btn primary">Save Settings</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+   FIREBASE CONFIG — REPLACE THESE VALUES WITH YOUR OWN
+   Get them from Firebase Console → Project Settings → General
+   ============================================================ -->
+<script>
+// TODO: Replace with your Firebase project config
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ============================================================
+// APP LOGIC
+// ============================================================
+const app = {
+  items: [],
+  bills: [],
+  settings: {},
+  billItems: [],
+  editingBillId: null,
+
+  init() {
+    this.setDefaultDates();
+    this.showSection("dashboard");
+    this.loadSettings();
+    this.loadItems();
+    this.loadBills();
+  },
+
+  toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    setTimeout(() => { el.style.display = "none"; }, 2500);
+  },
+
+  showSection(id) {
+    document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    document.querySelectorAll(".nav .btn").forEach((b) => b.classList.remove("active"));
+    const navId = {
+      dashboard: "nav-dashboard",
+      items: "nav-items",
+      "new-bill": "nav-new-bill",
+      bills: "nav-bills",
+      settings: "nav-settings",
+    }[id];
+    if (navId) document.getElementById(navId).classList.add("active");
+
+    if (id === "dashboard") this.renderDashboard();
+    if (id === "items") this.renderItems();
+    if (id === "bills") this.renderBills();
+    if (id === "settings") this.loadSettingsRender();
+    if (id === "new-bill") this.recalcBill();
+  },
+
+  setDefaultDates() {
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("bill-date").value = today;
+    const due = new Date();
+    due.setDate(due.getDate() + 7);
+    document.getElementById("bill-duedate").value = due.toISOString().split("T")[0];
+  },
+
+  // ---------- Firebase helpers ----------
+  async fGet(collectionName) {
+    const snap = await db.collection(collectionName).get();
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  },
+  async fAdd(collectionName, data) {
+    const ref = await db.collection(collectionName).add(data);
+    return { id: ref.id, ...data };
+  },
+  async fSet(collectionName, id, data) {
+    await db.collection(collectionName).doc(id).update(data);
+  },
+  async fDel(collectionName, id) {
+    await db.collection(collectionName).doc(id).delete();
+  },
+
+  // ---------- settings ----------
+  async loadSettings() {
+    try {
+      const snap = await db.collection("settings").doc("store").get();
+      this.settings = snap.exists ? snap.data() : {
+        companyName: "My Rental Store",
+        currency: "USD",
+        taxRate: 0,
+        defaultDueDays: 7,
+        footerNote: "Thank you for your business!"
+      };
+    } catch (e) {
+      console.error(e);
+      this.settings = { companyName: "My Rental Store", currency: "USD" };
+    }
+    return this.settings;
+  },
+
+  loadSettingsRender() {
+    const s = this.settings;
+    document.getElementById("setting-companyname").value = s.companyName || "";
+    document.getElementById("setting-companyaddress").value = s.companyAddress || "";
+    document.getElementById("setting-companyphone").value = s.companyPhone || "";
+    document.getElementById("setting-companyemail").value = s.companyEmail || "";
+    document.getElementById("setting-companywebsite").value = s.companyWebsite || "";
+    document.getElementById("setting-currency").value = s.currency || "USD";
+    document.getElementById("setting-taxrate").value = s.taxRate || "";
+    document.getElementById("setting-footernote").value = s.footerNote || "";
+  },
+
+  async saveSettings(ev) {
+    ev.preventDefault();
+    const data = {
+      companyName: document.getElementById("setting-companyname").value,
+      companyAddress: document.getElementById("setting-companyaddress").value,
+      companyPhone: document.getElementById("setting-companyphone").value,
+      companyEmail: document.getElementById("setting-companyemail").value,
+      companyWebsite: document.getElementById("setting-companywebsite").value,
+      currency: document.getElementById("setting-currency").value || "USD",
+      taxRate: parseFloat(document.getElementById("setting-taxrate").value) || 0,
+      footerNote: document.getElementById("setting-footernote").value,
+    };
+    try {
+      await db.collection("settings").doc("store").set(data);
+      this.settings = data;
+      this.toast("Settings saved");
+    } catch (e) {
+      alert("Failed to save settings: " + e.message);
+    }
+  },
+
+  // ---------- items ----------
+  async loadItems() {
+    this.items = await this.fGet("items");
+    this.renderItems();
+  },
+
+  renderItems() {
+    const q = document.getElementById("item-search").value.toLowerCase();
+    const tbody = document.getElementById("items-tbody");
+    tbody.innerHTML = "";
+    const filtered = this.items.filter(
+      (it) =>
+        (it.name || "").toLowerCase().includes(q) ||
+        (it.category || "").toLowerCase().includes(q) ||
+        (it.details || "").toLowerCase().includes(q)
+    );
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">No items found.</td></tr>';
+      return;
+    }
+    filtered.forEach((it, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td><strong>${escapeHtml(it.name)}</strong></td>
+        <td><span class="tag">${escapeHtml(it.category || "-")}</span></td>
+        <td class="num">${formatMoney(it.rentalPrice, this.settings.currency)} / ${escapeHtml(it.priceUnit || "day")}</td>
+        <td class="small">${escapeHtml(it.details || "-")}</td>
+        <td class="num">
+          <button class="btn small secondary" onclick="app.editItem('${it.id}')">Edit</button>
+          <button class="btn small danger" onclick="app.deleteItem('${it.id}')">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  },
+
+  showItemModal(id = null) {
+    const modal = document.getElementById("item-modal");
+    const form = document.getElementById("item-form");
+    form.reset();
+    document.getElementById("item-id").value = "";
+    document.getElementById("item-modal-title").textContent = id ? "Edit Rental Item" : "Add Rental Item";
+    if (id) {
+      const it = this.items.find((x) => x.id === id);
+      if (it) {
+        document.getElementById("item-id").value = it.id;
+        document.getElementById("item-name").value = it.name;
+        document.getElementById("item-category").value = it.category || "";
+        document.getElementById("item-price").value = it.rentalPrice;
+        document.getElementById("item-priceunit").value = it.priceUnit || "per day";
+        document.getElementById("item-details").value = it.details || "";
+      }
+    }
+    modal.classList.add("open");
+    document.getElementById("item-name").focus();
+  },
+
+  hideItemModal() {
+    document.getElementById("item-modal").classList.remove("open");
+  },
+
+  async saveItem(ev) {
+    ev.preventDefault();
+    const id = document.getElementById("item-id").value;
+    const body = {
+      name: document.getElementById("item-name").value,
+      category: document.getElementById("item-category").value,
+      rentalPrice: parseFloat(document.getElementById("item-price").value) || 0,
+      priceUnit: document.getElementById("item-priceunit").value,
+      details: document.getElementById("item-details").value,
+    };
+    try {
+      if (id) {
+        await this.fSet("items", id, body);
+      } else {
+        await this.fAdd("items", body);
+      }
+      this.hideItemModal();
+      this.loadItems();
+      this.toast(id ? "Item updated" : "Item added");
+    } catch (e) {
+      alert("Failed to save item: " + e.message);
+    }
+  },
+
+  async deleteItem(id) {
+    if (!confirm("Delete this item?")) return;
+    try {
+      await this.fDel("items", id);
+      this.loadItems();
+      this.toast("Item deleted");
+    } catch (e) {
+      alert("Failed to delete item: " + e.message);
+    }
+  },
+
+  editItem(id) {
+    this.showItemModal(id);
+  },
+
+  // ---------- bills ----------
+  async loadBills() {
+    this.bills = await this.fGet("bills");
+    this.renderBills();
+  },
+
+  renderBills() {
+    const q = document.getElementById("bill-search").value.toLowerCase();
+    const tbody = document.getElementById("bills-tbody");
+    tbody.innerHTML = "";
+    const filtered = this.bills.filter(
+      (b) =>
+        (b.billNumber || "").toLowerCase().includes(q) ||
+        ((b.customer && b.customer.name) || "").toLowerCase().includes(q)
+    );
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">No bills found.</td></tr>';
+      return;
+    }
+    [...filtered].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).forEach((b) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(b.billNumber || "-")}</strong></td>
+        <td>${escapeHtml((b.customer && b.customer.name) || "-")}</td>
+        <td class="small">${formatDate(b.date)}</td>
+        <td class="num">${formatMoney(b.total, this.settings.currency)}</td>
+        <td><span class="badge ${escapeHtml(b.status || "draft")}">${escapeHtml(b.status || "draft")}</span></td>
+        <td class="num">
+          <button class="btn small secondary" onclick="app.viewBill('${b.id}')">View</button>
+          <button class="btn small primary" onclick="app.openQuotation('${b.id}')" title="Print / Save PDF">Quotation</button>
+          <button class="btn small danger" onclick="app.deleteBill('${b.id}')">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  },
+
+  async deleteBill(id) {
+    if (!confirm("Delete this bill?")) return;
+    try {
+      await this.fDel("bills", id);
+      this.loadBills();
+      this.toast("Bill deleted");
+    } catch (e) {
+      alert("Failed to delete bill: " + e.message);
+    }
+  },
+
+  async viewBill(id) {
+    const bill = this.bills.find((b) => b.id === id);
+    if (!bill) return;
+    this.editingBillId = id;
+
+    document.getElementById("bill-customer-name").value = (bill.customer && bill.customer.name) || "";
+    document.getElementById("bill-customer-phone").value = (bill.customer && bill.customer.phone) || "";
+    document.getElementById("bill-customer-email").value = (bill.customer && bill.customer.email) || "";
+    document.getElementById("bill-customer-address").value = (bill.customer && bill.customer.address) || "";
+    document.getElementById("bill-date").value = bill.date || "";
+    document.getElementById("bill-duedate").value = bill.dueDate || "";
+    document.getElementById("bill-number").value = bill.billNumber || "";
+    document.getElementById("bill-status").value = bill.status || "draft";
+    document.getElementById("bill-taxrate").value = bill.taxRate || "";
+    document.getElementById("bill-discount").value = bill.discount || "";
+    document.getElementById("bill-notes").value = bill.notes || "";
+    this.billItems = (bill.items || []).map((l) => ({
+      itemId: l.itemId || "",
+      name: l.name || "",
+      qty: l.qty || 1,
+      unitPrice: l.unitPrice || 0,
+      total: l.total || 0,
+    }));
+    this.renderBillItems();
+    this.showSection("new-bill");
+  },
+
+  openQuotation(id) {
+    const bill = this.bills.find((b) => b.id === id);
+    if (!bill) return;
+    this.renderQuotationWindow(bill);
+  },
+
+  renderQuotationWindow(bill) {
+    const s = this.settings;
+    const currency = s.currency || "USD";
+    const companyName = escapeHtml(s.companyName || "My Rental Store");
+    const companyAddress = escapeHtml(s.companyAddress || "").replace(/\n/g, "<br>");
+    const companyPhone = escapeHtml(s.companyPhone || "");
+    const companyEmail = escapeHtml(s.companyEmail || "");
+    const companyWebsite = escapeHtml(s.companyWebsite || "");
+    const footerNote = escapeHtml(s.footerNote || "");
+
+    const c = bill.customer || {};
+    const cName = escapeHtml(c.name || "");
+    const cPhone = escapeHtml(c.phone || "");
+    const cEmail = escapeHtml(c.email || "");
+    const cAddress = escapeHtml(c.address || "").replace(/\n/g, "<br>");
+
+    const billNumber = escapeHtml(bill.billNumber || "-");
+    const billDate = escapeHtml(bill.date || "-");
+    const dueDate = escapeHtml(bill.dueDate || "-");
+    const status = escapeHtml(bill.status || "draft");
+    const notes = escapeHtml(bill.notes || "");
+
+    const subtotal = parseFloat(bill.subtotal || 0);
+    const taxRate = parseFloat(bill.taxRate || 0);
+    const tax = parseFloat(bill.tax || 0);
+    const discount = parseFloat(bill.discount || 0);
+    const total = parseFloat(bill.total || 0);
+
+    let rows = "";
+    (bill.items || []).forEach((line, i) => {
+      rows += `
+        <tr>
+          <td class="num">${i + 1}</td>
+          <td>${escapeHtml(line.name)}</td>
+          <td class="num">${line.qty}</td>
+          <td class="num">${formatMoney(line.unitPrice, currency)}</td>
+          <td class="num">${formatMoney(line.total, currency)}</td>
+        </tr>
+      `;
+    });
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quotation ${billNumber}</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1f2937; margin: 0; line-height: 1.4; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 26px; }
+.brand .company { font-size: 17pt; font-weight: 800; color: #111827; letter-spacing: 0.5px; }
+.brand .address { color: #4b5563; font-size: 8.5pt; margin-top: 4px; line-height: 1.5; }
+.contact { font-size: 8.5pt; color: #4b5563; text-align: right; }
+.contact div { margin: 2px 0; }
+.doc-title { text-align: right; font-size: 16pt; font-weight: 800; color: #111827; margin-bottom: 6px; }
+.doc-sub { text-align: right; font-size: 8.5pt; color: #6b7280; margin-bottom: 18px; }
+.meta-grid { display: flex; gap: 24px; margin-bottom: 20px; }
+.meta-col { flex: 1; }
+.meta-col b { display: block; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.6px; color: #6b7280; margin-bottom: 3px; }
+.meta-col span { font-size: 9.5pt; color: #111827; }
+table.items { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+table.items th { background: #f3f4f6; color: #374151; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #111827; text-align: left; padding: 7px 8px; }
+table.items th.num { text-align: right; }
+table.items td { border-bottom: 1px solid #e5e7eb; padding: 7px 8px; font-size: 9pt; vertical-align: top; }
+table.items td.num { text-align: right; }
+table.items tr:last-child td { border-bottom: none; }
+.totals { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+.totals td { padding: 5px 8px; font-size: 9pt; color: #1f2937; }
+.totals td.label { text-align: right; width: 52%; color: #4b5563; font-size: 8.5pt; }
+.totals td.value { text-align: right; width: 48%; }
+.totals .grand td { border-top: 2px solid #111827; font-weight: 800; font-size: 11pt; color: #111827; padding-top: 10px; }
+.notes { margin-top: 22px; padding: 12px 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 8.5pt; color: #374151; }
+.footer { margin-top: 30px; font-size: 8pt; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 10px; }
+.status { display: inline-block; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; padding: 2px 8px; border-radius: 10px; background: #dbeafe; color: #1e40af; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="brand">
+    <div class="company">${companyName}</div>
+    <div class="address">${companyAddress || '&nbsp;'}</div>
+  </div>
+  <div class="contact">
+    ${companyPhone ? '<div>' + companyPhone + '</div>' : ''}
+    ${companyEmail ? '<div>' + companyEmail + '</div>' : ''}
+    ${companyWebsite ? '<div>' + companyWebsite + '</div>' : ''}
+  </div>
+</div>
+<div class="doc-title">QUOTATION</div>
+<div class="doc-sub">Quotation # ${billNumber} &nbsp;|&nbsp; Date: ${billDate} &nbsp;|&nbsp; Due Date: ${dueDate}</div>
+<div class="meta-grid">
+  <div class="meta-col">
+    <b>Quotation To</b>
+    <span>${cName || 'Customer'}</span>
+    ${cPhone ? '<span>' + cPhone + '</span>' : ''}
+    ${cEmail ? '<span>' + cEmail + '</span>' : ''}
+    <span style="white-space: pre-line;">${cAddress || ''}</span>
+  </div>
+  <div class="meta-col">
+    <b>Status</b>
+    <span class="status">${status}</span>
+  </div>
+</div>
+<table class="items">
+  <thead>
+    <tr>
+      <th style="width:6%;">#</th>
+      <th style="width:44%;">Item</th>
+      <th style="width:14%;" class="num">Qty</th>
+      <th style="width:18%;" class="num">Unit Price (${currency})</th>
+      <th style="width:18%;" class="num">Total (${currency})</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${rows || '<tr><td colspan="5" style="text-align:center;color:#6b7280;padding:14px;">No items</td></tr>'}
+  </tbody>
+</table>
+<table class="totals">
+  <tr><td class="label">Subtotal</td><td class="value">${formatMoney(subtotal, currency)}</td></tr>
+  ${taxRate ? `<tr><td class="label">Tax (${taxRate}%)</td><td class="value">${formatMoney(tax, currency)}</td></tr>` : ''}
+  ${discount ? `<tr><td class="label">Discount</td><td class="value">- ${formatMoney(discount, currency)}</td></tr>` : ''}
+  <tr class="grand"><td class="label">Total Amount</td><td class="value">${formatMoney(total, currency)}</td></tr>
+</table>
+${notes ? `<div class="notes"><b>Notes:</b> <span style="white-space: pre-line;">${notes}</span></div>` : ''}
+<div class="footer">
+  ${footerNote}<br>
+  ${companyName} &bull; ${companyAddress} &bull; ${companyPhone} &bull; ${companyEmail}
+</div>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank");
+    win.document.write(html);
+    win.document.close();
+    setTimeout(() => win.print(), 500);
+  },
+
+  // ---------- bill builder ----------
+  showItemResults() {
+    const q = document.getElementById("bill-item-search").value.toLowerCase();
+    const box = document.getElementById("bill-item-results");
+    if (!q) { box.style.display = "none"; return; }
+    const matches = this.items.filter(
+      (it) => (it.name || "").toLowerCase().includes(q) || (it.category || "").toLowerCase().includes(q)
+    );
+    box.innerHTML = "";
+    if (matches.length === 0) { box.style.display = "none"; return; }
+    matches.forEach((it) => {
+      const div = document.createElement("div");
+      div.textContent = `${it.name} ${it.category ? "(" + it.category + ")" : ""} — ${formatMoney(it.rentalPrice, this.settings.currency)} / ${it.priceUnit || "day"}`;
+      div.onclick = () => this.addBillItem(it);
+      box.appendChild(div);
+    });
+    box.style.display = "block";
+  },
+
+  addBillItem(item) {
+    document.getElementById("bill-item-search").value = "";
+    document.getElementById("bill-item-results").style.display = "none";
+    const existing = this.billItems.find((l) => l.itemId === item.id);
+    if (existing) {
+      existing.qty = parseFloat(existing.qty) + 1;
+      existing.total = existing.qty * existing.unitPrice;
+    } else {
+      this.billItems.push({
+        itemId: item.id,
+        name: item.name,
+        qty: 1,
+        unitPrice: item.rentalPrice || 0,
+        total: item.rentalPrice || 0,
+      });
+    }
+    this.recalcBill();
+  },
+
+  removeBillItem(idx) {
+    this.billItems.splice(idx, 1);
+    this.recalcBill();
+  },
+
+  updateBillLine(idx, field, value) {
+    const line = this.billItems[idx];
+    if (!line) return;
+    if (field === "qty" || field === "unitPrice") {
+      const v = parseFloat(value) || 0;
+      line[field] = v;
+      line.total = line.qty * line.unitPrice;
+    } else {
+      line[field] = value;
+    }
+    this.recalcBill();
+  },
+
+  renderBillItems() {
+    const tbody = document.getElementById("bill-items-tbody");
+    tbody.innerHTML = "";
+    this.billItems.forEach((line, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="num">${i + 1}</td>
+        <td><strong>${escapeHtml(line.name)}</strong></td>
+        <td class="num"><input type="number" step="0.01" min="0" value="${line.qty}" oninput="app.updateBillLine(${i},'qty',this.value)"></td>
+        <td class="num"><input type="number" step="0.01" min="0" value="${line.unitPrice}" oninput="app.updateBillLine(${i},'unitPrice',this.value)"></td>
+        <td class="num">${formatMoney(line.total, this.settings.currency)}</td>
+        <td class="num"><button class="btn small danger" onclick="app.removeBillItem(${i})">Remove</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  },
+
+  recalcBill() {
+    const currency = this.settings.currency || "USD";
+    const subtotal = this.billItems.reduce((s, l) => s + (l.total || 0), 0);
+    const taxRate = parseFloat(document.getElementById("bill-taxrate").value) || 0;
+    const tax = Math.round((subtotal * taxRate / 100 + Number.EPSILON) * 100) / 100;
+    const discount = parseFloat(document.getElementById("bill-discount").value) || 0;
+    const total = Math.round((subtotal + tax - discount + Number.EPSILON) * 100) / 100;
+    document.getElementById("bill-subtotal").textContent = formatMoney(subtotal, currency);
+    document.getElementById("bill-total").textContent = formatMoney(total, currency);
+    document.getElementById("bill-currency-note").textContent =
+      `All amounts in ${currency}. Tax ${taxRate}%, Discount ${formatMoney(discount, currency)}.`;
+    document.getElementById("bill-taxrate").value = taxRate;
+    document.getElementById("bill-discount").value = discount;
+  },
+
+  async saveBillDraft() {
+    const name = document.getElementById("bill-customer-name").value.trim();
+    if (!name) {
+      alert("Please enter a customer name.");
+      document.getElementById("bill-customer-name").focus();
+      return;
+    }
+    if (this.billItems.length === 0) {
+      alert("Please add at least one rental item.");
+      document.getElementById("bill-item-search").focus();
+      return;
+    }
+
+    const taxRate = parseFloat(document.getElementById("bill-taxrate").value) || 0;
+    const discount = parseFloat(document.getElementById("bill-discount").value) || 0;
+    const subtotal = this.billItems.reduce((s, l) => s + (l.total || 0), 0);
+    const tax = Math.round((subtotal * taxRate / 100 + Number.EPSILON) * 100) / 100;
+    const total = Math.round((subtotal + tax - discount + Number.EPSILON) * 100) / 100;
+
+    const body = {
+      billNumber: document.getElementById("bill-number").value.trim() || undefined,
+      customer: {
+        name: name,
+        phone: document.getElementById("bill-customer-phone").value.trim(),
+        email: document.getElementById("bill-customer-email").value.trim(),
+        address: document.getElementById("bill-customer-address").value.trim(),
+      },
+      date: document.getElementById("bill-date").value,
+      dueDate: document.getElementById("bill-duedate").value,
+      items: this.billItems.map((l) => ({
+        itemId: l.itemId,
+        name: l.name,
+        qty: l.qty,
+        unitPrice: l.unitPrice,
+        total: l.total,
+      })),
+      taxRate,
+      tax,
+      discount,
+      total,
+      status: document.getElementById("bill-status").value,
+      notes: document.getElementById("bill-notes").value.trim(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      if (this.editingBillId) {
+        await this.fSet("bills", this.editingBillId, body);
+        this.toast("Bill updated");
+      } else {
+        await this.fAdd("bills", body);
+        this.toast("Bill saved");
+      }
+      this.resetBillForm();
+      this.loadBills();
+      this.showSection("bills");
+    } catch (e) {
+      alert("Failed to save bill: " + e.message);
+    }
+  },
+
+  resetBillForm() {
+    this.billItems = [];
+    this.editingBillId = null;
+    document.getElementById("bill-customer-name").value = "";
+    document.getElementById("bill-customer-phone").value = "";
+    document.getElementById("bill-customer-email").value = "";
+    document.getElementById("bill-customer-address").value = "";
+    document.getElementById("bill-number").value = "";
+    document.getElementById("bill-status").value = "draft";
+    document.getElementById("bill-taxrate").value = "0";
+    document.getElementById("bill-discount").value = "0";
+    document.getElementById("bill-notes").value = "";
+    this.setDefaultDates();
+    this.renderBillItems();
+    this.recalcBill();
+  },
+
+  // ---------- dashboard ----------
+  renderDashboard() {
+    const totalItems = this.items.length;
+    const totalBills = this.bills.length;
+    const revenue = Math.round((this.bills.reduce((s, b) => s + (b.total || 0), 0) + Number.EPSILON) * 100) / 100;
+    const draftCount = this.bills.filter((b) => (b.status || "draft") === "draft").length;
+    document.getElementById("stat-items").textContent = totalItems;
+    document.getElementById("stat-bills").textContent = totalBills;
+    document.getElementById("stat-revenue").textContent = formatMoney(revenue, this.settings.currency);
+    document.getElementById("stat-draft").textContent = draftCount;
+  },
+};
+
+// ---------- helpers ----------
+function escapeHtml(text) {
+  if (text == null) return "";
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function formatMoney(value, currency) {
+  const v = parseFloat(value) || 0;
+  return v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatDate(iso) {
+  if (!iso) return "-";
+  return iso.slice(0, 10);
+}
+
+// boot
+app.init();
+</script>
+
+</body>
+</html>

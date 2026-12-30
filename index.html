@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Rental Billing App</title>
 
 <!-- Firebase (CDN — no install needed) -->
@@ -75,6 +75,7 @@ body {
   background: var(--bg);
   line-height: 1.5;
   transition: background 0.3s, color 0.3s;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a { color: var(--primary); text-decoration: none; }
@@ -84,20 +85,23 @@ a:hover { text-decoration: underline; }
 .app {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
+  padding: 12px 16px;
   background: var(--card);
   border-bottom: 1px solid var(--border);
   box-shadow: var(--shadow);
   transition: background 0.3s, border-color 0.3s;
   flex-wrap: wrap;
   gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
 }
 
 .brand {
@@ -108,6 +112,7 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .brand small {
   font-weight: 400;
@@ -120,36 +125,54 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .theme-toggle {
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 18px;
+  touch-action: manipulation;
 }
 .theme-toggle:hover { background: var(--input-bg); }
+
+.mobile-menu-btn {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 18px;
+  touch-action: manipulation;
+}
+.mobile-menu-btn:hover { background: var(--input-bg); }
 
 .nav {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  align-items: center;
 }
 .nav .btn {
-  padding: 7px 14px;
+  padding: 8px 14px;
   font-size: 13px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
   cursor: pointer;
+  touch-action: manipulation;
 }
 .nav .btn:hover { background: var(--surface); }
 .nav .btn.active {
@@ -158,18 +181,38 @@ a:hover { text-decoration: underline; }
   border-color: var(--primary);
 }
 
-.mobile-menu-btn {
-  display: none;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 8px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 16px;
+/* Mobile nav overlay */
+@media (max-width: 700px) {
+  .mobile-menu-btn { display: flex; }
+  .nav {
+    position: fixed;
+    inset: 0;
+    top: 56px;
+    left: 0;
+    width: 100%;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 8px;
+    display: none;
+    z-index: 55;
+    box-shadow: var(--shadow-lg);
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+  .nav.open { display: flex; }
+  .nav .btn {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 12px 16px;
+    font-size: 16px;
+  }
+  .nav .btn.active { background: var(--surface); color: var(--primary); }
 }
 
-main { flex: 1; overflow-y: auto; padding: 20px; }
+main { flex: 1; overflow-y: auto; padding: 20px; display: block; }
 
 .section { display: none; }
 .section.active { display: block; }
@@ -184,6 +227,9 @@ main { flex: 1; overflow-y: auto; padding: 20px; }
   box-shadow: var(--shadow);
   transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
+@media (max-width: 700px) {
+  .card { padding: 16px; margin-bottom: 16px; border-radius: 10px; }
+}
 .card h2 { margin: 0 0 16px 0; font-size: 18px; font-weight: 700; color: var(--text); }
 .card h3 { margin: 0 0 12px 0; font-size: 15px; font-weight: 700; color: var(--text); }
 .card label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px; }
@@ -195,41 +241,58 @@ main { flex: 1; overflow-y: auto; padding: 20px; }
 }
 
 /* ============ STATS ============ */
-.stats { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; }
+.stats { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
 .stat {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 16px 20px;
-  min-width: 150px;
+  padding: 16px 16px;
+  min-width: 130px;
+  flex: 1;
   transition: background 0.3s, border-color 0.3s;
 }
-.stat .value { font-size: 26px; font-weight: 800; color: var(--text); }
-.stat .caption { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+@media (max-width: 700px) {
+  .stat { min-width: unset; width: 100%; padding: 14px; }
+}
+.stat .value { font-size: 24px; font-weight: 800; color: var(--text); }
+.stat .caption { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
 
 /* ============ TABLES ============ */
-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+table { width: 100%; border-collapse: collapse; margin-top: 8px; min-width: 600px; }
 th {
   background: var(--table-header);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
   border-bottom: 2px solid var(--border);
   text-align: left;
-  padding: 9px 10px;
+  padding: 10px 12px;
+  white-space: nowrap;
 }
-td { border-bottom: 1px solid var(--border); padding: 9px 10px; font-size: 13px; vertical-align: middle; color: var(--text); }
+td { border-bottom: 1px solid var(--border); padding: 10px 12px; font-size: 13px; vertical-align: middle; color: var(--text); }
 tr:last-child td { border-bottom: none; }
 tr:hover { background: var(--table-row-hover); }
-td.num, th.num { text-align: right; }
+td.num, th.num { text-align: right; white-space: nowrap; }
 
+/* Make bill items table more compact on mobile */
+@media (max-width: 700px) {
+  table.min-width-auto { min-width: auto; }
+  th, td { padding: 8px 10px; font-size: 12px; }
+}
+
+/* ============ BADGES ============ */
 .badge {
   display: inline-block;
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 12px;
+  padding: 4px 10px;
+  border-radius: 10px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -241,26 +304,30 @@ td.num, th.num { text-align: right; }
 .empty {
   text-align: center;
   color: var(--text-muted);
-  padding: 30px 0;
+  padding: 40px 16px;
 }
 
 /* ============ FORMS ============ */
-form.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+form.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
 input, select, textarea {
   width: 100%;
-  padding: 8px 10px;
-  font-size: 13px;
+  padding: 10px 12px;
+  font-size: 16px;
   border: 1px solid var(--input-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--input-bg);
   color: var(--text);
+  touch-action: manipulation;
 }
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--primary);
 }
-textarea { min-height: 80px; resize: vertical; }
+textarea { min-height: 90px; resize: vertical; }
 input::placeholder { color: var(--text-muted); opacity: 0.7; }
+
+/* Prevent iOS zoom on inputs */
+input, select, textarea { font-size: 16px; }
 
 /* ============ BUTTONS ============ */
 .btn {
@@ -268,45 +335,55 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 16px;
-  font-size: 13px;
+  padding: 10px 16px;
+  font-size: 14px;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 10px;
   border: none;
   cursor: pointer;
+  touch-action: manipulation;
+  min-height: 44px;
 }
 .btn.primary { background: var(--primary); color: #fff; }
 .btn.primary:hover { background: var(--primary-hover); }
 .btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .btn.secondary:hover { background: var(--input-bg); }
-.btn.danger { background: var(--danger); color: var(--danger-text); border: 1px solid var(--danger-text); opacity: 0.9; }
+.btn.danger { background: var(--danger); color: var(--danger-text); border: 1px solid var(--danger-text); opacity: 0.95; }
 .btn.danger:hover { opacity: 1; }
-.btn.small { padding: 5px 10px; font-size: 12px; }
+.btn.small { padding: 6px 12px; font-size: 12px; min-height: 40px; }
 .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
 /* ============ BILL BUILDER ============ */
 .item-picker { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: flex-end; }
-.item-picker input { flex: 1; min-width: 200px; }
+.item-picker input { flex: 1; min-width: 180px; }
 .item-results {
   border: 1px solid var(--input-border);
   border-top: none;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 10px 10px;
   background: var(--card);
-  max-height: 240px;
+  max-height: 260px;
   overflow-y: auto;
-  z-index: 10;
-  position: relative;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-100%);
+  z-index: 100;
   box-shadow: var(--shadow-lg);
+  display: none;
+  margin-top: 4px;
 }
 .item-results div {
-  padding: 8px 10px;
-  font-size: 13px;
+  padding: 12px 16px;
+  font-size: 14px;
   cursor: pointer;
   border-bottom: 1px solid var(--border);
   color: var(--text);
+  touch-action: manipulation;
 }
 .item-results div:last-child { border-bottom: none; }
 .item-results div:hover { background: var(--table-row-hover); color: var(--primary); }
+.item-results.visible { display: block; }
 
 .totals-row {
   display: flex;
@@ -314,42 +391,53 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
   gap: 16px;
   margin-top: 14px;
   font-size: 14px;
+  flex-wrap: wrap;
 }
-.totals-row div { min-width: 130px; text-align: right; color: var(--text); }
-.totals-row .grand { font-size: 17px; font-weight: 800; color: var(--text); border-top: 2px solid var(--text); padding-top: 8px; }
+.totals-row div { min-width: 120px; text-align: right; color: var(--text); }
+.totals-row .grand { font-size: 18px; font-weight: 800; color: var(--text); border-top: 2px solid var(--text); padding-top: 8px; }
 
 /* ============ MODAL ============ */
 .modal {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(15, 23, 42, 0.45);
   align-items: center;
   justify-content: center;
-  z-index: 50;
+  z-index: 60;
   padding: 20px;
+  backdrop-filter: blur(2px);
 }
 .modal.open { display: flex; }
 .modal-content {
   background: var(--card);
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   width: 100%;
-  max-width: 520px;
-  max-height: 90vh;
+  max-width: 560px;
+  max-height: 92vh;
   overflow-y: auto;
   padding: 24px;
   box-shadow: var(--shadow-lg);
   transition: background 0.3s, border-color 0.3s;
+  touch-action: manipulation;
 }
 .modal h3 { margin-top: 0; color: var(--text); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+@media (max-width: 700px) {
+  .modal-content { padding: 20px; max-height: 95vh; margin: 10px 0; }
+}
+
+/* Close modal on backdrop click */
+.modal.close-on-click { cursor: pointer; }
+.modal-content { cursor: default; }
 
 /* ============ UTILITY ============ */
 .muted { color: var(--text-muted); font-size: 12px; }
 .tag {
   font-size: 11px;
-  padding: 2px 8px;
+  padding: 4px 10px;
   border-radius: 10px;
   background: var(--badge-draft);
   color: var(--badge-draft-text);
@@ -360,18 +448,20 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
 
 .toast {
   position: fixed;
-  bottom: 20px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--card);
   color: var(--text);
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 13px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 14px;
   z-index: 100;
   display: none;
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
+  min-width: 200px;
+  text-align: center;
 }
 
 /* ============ PRINT ============ */
@@ -383,26 +473,18 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
   body { background: #fff; color: #000; }
 }
 
-/* ============ MOBILE ============ */
+/* ============ EXTRA MOBILE POLISH ============ */
 @media (max-width: 700px) {
-  .mobile-menu-btn { display: block; }
-  .nav {
-    display: none;
-    width: 100%;
-    justify-content: center;
-    margin-top: 10px;
-  }
-  .nav.open { display: flex; }
-  .nav .btn { width: auto; padding: 10px 18px; }
-  .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
-  .topbar-right { width: 100%; justify-content: space-between; }
-  main { padding: 14px; }
-  .card { padding: 16px; }
-  table { font-size: 12px; }
-  th, td { padding: 7px 8px; font-size: 12px; }
-  .modal-content { margin: 10px; padding: 16px; }
-  .stats { flex-direction: column; }
-  .stat { min-width: auto; width: 100%; }
+  main { padding: 14px 12px; }
+  .topbar { padding: 10px 12px; }
+  .brand { font-size: 16px; }
+  .btn-group { gap: 6px; }
+  .btn-group .btn { flex: 1; min-width: unset; justify-content: center; }
+  .item-picker { flex-direction: column; align-items: stretch; }
+  .item-picker input { min-width: unset; width: 100%; }
+  .bill-item-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  /* Safe area for notch phones */
+  body { padding-bottom: env(safe-area-inset-bottom); }
 }
 </style>
 </head>
@@ -415,8 +497,8 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
       <small>App</small>
     </div>
     <div class="topbar-right">
-      <button class="mobile-menu-btn" onclick="app.toggleMenu()">☰</button>
-      <button class="theme-toggle" onclick="app.toggleTheme()" title="Toggle theme">🌙</button>
+      <button class="mobile-menu-btn" onclick="app.toggleMenu()" aria-label="Menu">☰</button>
+      <button class="theme-toggle" id="theme-toggle-btn" onclick="app.toggleTheme()" title="Toggle theme">🌙</button>
       <div class="nav" id="nav-links">
         <button class="btn active" onclick="app.showSection('dashboard')" id="nav-dashboard">Dashboard</button>
         <button class="btn" onclick="app.showSection('items')" id="nav-items">Items Library</button>
@@ -453,8 +535,9 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
       </div>
       <div class="card">
         <input type="text" id="item-search" placeholder="Search items by name or category..." oninput="app.renderItems()"
-               style="width:100%; padding:9px 10px; font-size:13px; border:1px solid var(--input-border); border-radius:8px; margin-bottom:12px;">
-        <table id="items-table">
+               style="width:100%; padding:10px 12px; font-size:16px; border:1px solid var(--input-border); border-radius:10px; margin-bottom:12px;">
+        <div class="table-wrap">
+        <table id="items-table" class="min-width-auto">
           <thead>
             <tr>
               <th style="width:8%;">#</th>
@@ -467,12 +550,13 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
           </thead>
           <tbody id="items-tbody"></tbody>
         </table>
+        </div>
       </div>
     </section>
 
     <!-- Item modal -->
-    <div class="modal" id="item-modal">
-      <div class="modal-content">
+    <div class="modal" id="item-modal" onclick="app.hideItemModal()">
+      <div class="modal-content" onclick="event.stopPropagation()">
         <h3 id="item-modal-title">Add Rental Item</h3>
         <form id="item-form" onsubmit="app.saveItem(event)">
           <input type="hidden" id="item-id">
@@ -565,9 +649,10 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
         <h3>Rental Items</h3>
         <div class="item-picker">
           <input id="bill-item-search" placeholder="Search items to add..." oninput="app.showItemResults()">
-          <div class="item-results" id="bill-item-results" style="display:none;"></div>
+          <div class="item-results" id="bill-item-results"></div>
         </div>
-        <table id="bill-items-table">
+        <div class="table-wrap">
+        <table id="bill-items-table" class="min-width-auto">
           <thead>
             <tr>
               <th style="width:4%;">#</th>
@@ -580,6 +665,7 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
           </thead>
           <tbody id="bill-items-tbody"></tbody>
         </table>
+        </div>
         <div class="totals-row">
           <div>Subtotal: <span id="bill-subtotal">0.00</span></div>
           <div>Total: <span class="grand" id="bill-total">0.00</span></div>
@@ -616,8 +702,9 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
       </div>
       <div class="card">
         <input type="text" id="bill-search" placeholder="Search bills by number or customer..." oninput="app.renderBills()"
-               style="width:100%; padding:9px 10px; font-size:13px; border:1px solid var(--input-border); border-radius:8px; margin-bottom:12px;">
-        <table id="bills-table">
+               style="width:100%; padding:10px 12px; font-size:16px; border:1px solid var(--input-border); border-radius:10px; margin-bottom:12px;">
+        <div class="table-wrap">
+        <table id="bills-table" class="min-width-auto">
           <thead>
             <tr>
               <th style="width:10%;">Bill #</th>
@@ -630,6 +717,7 @@ input::placeholder { color: var(--text-muted); opacity: 0.7; }
           </thead>
           <tbody id="bills-tbody"></tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -725,8 +813,9 @@ const app = {
     const isDark = saved === "dark" || (!saved && dark);
     if (isDark) {
       document.documentElement.setAttribute("data-theme", "dark");
-      document.getElementById("theme-toggle-btn")?.classList.add("active");
     }
+    const btn = document.getElementById("theme-toggle-btn");
+    if (btn) btn.classList.toggle("active", isDark);
   },
 
   toggleTheme() {
@@ -908,11 +997,13 @@ const app = {
       }
     }
     modal.classList.add("open");
-    document.getElementById("item-name").focus();
+    document.body.style.overflow = "hidden";
+    setTimeout(() => document.getElementById("item-name").focus(), 150);
   },
 
   hideItemModal() {
     document.getElementById("item-modal").classList.remove("open");
+    document.body.style.overflow = "";
   },
 
   async saveItem(ev) {
